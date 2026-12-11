@@ -35,7 +35,6 @@ use App\Http\Controllers\Admin\CountryController;
 use App\Http\Controllers\Admin\BlogController as AdminBlogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\BrandController;
-use App\Http\Controllers\Admin\HistoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 
 Route::prefix('admin')
@@ -78,8 +77,6 @@ Route::prefix('admin')
         Route::get('/product/{id}/delete', [AdminProductController::class, 'destroy'])
             ->name('product.delete');
 
-        Route::get('/history', [HistoryController::class, 'index'])
-            ->name('history.index');
 
         // COUNTRY
         Route::get('/country', [CountryController::class, 'index'])->name('country.index');

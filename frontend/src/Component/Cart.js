@@ -14,10 +14,6 @@ const Cart = () => {
 
   const [subTotal, setSubTotal] = useState(0);
 
-  const ecoTax = 2;
-
-  const shippingCost = 0;
-
   // context
   const {
     cart,
@@ -133,7 +129,7 @@ const Cart = () => {
             <ol className="breadcrumb">
 
               <li>
-                <a href="#">Home</a>
+                <a href="/home">Home</a>
               </li>
 
               <li className="active">
@@ -184,7 +180,7 @@ const Cart = () => {
 
                     <td className="cart_product">
 
-                      <a href="#">
+                      <a href={`/product/${item.id}`}>
 
                         <img
                           src={getImg(item)}
@@ -203,7 +199,7 @@ const Cart = () => {
                     <td className="cart_description">
 
                       <h4>
-                        <a href="#">
+                        <a href={`/product/${item.id}`}>
                           {item.name}
                         </a>
                       </h4>
@@ -314,30 +310,8 @@ const Cart = () => {
                 <ul>
 
                   <li>
-                    Cart Sub Total
-                    <span>${subTotal}</span>
-                  </li>
-
-                  <li>
-                    Eco Tax
-                    <span>
-                      ${cartItems.length * ecoTax}
-                    </span>
-                  </li>
-
-                  <li>
-                    Shipping Cost
-                    <span>Free</span>
-                  </li>
-
-                  <li>
                     Total
-                    <span>
-                      $
-                      {subTotal +
-                        cartItems.length *
-                          ecoTax}
-                    </span>
+                    <span>${subTotal}</span>
                   </li>
 
                 </ul>

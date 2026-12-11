@@ -36,7 +36,7 @@ const Blog = () => {
               <div className="blog-post-area">
 
                 <h2 className="title text-center">
-                  Latest From our Blog
+                  Blog
                 </h2>
 
                 {blogs.map((item) => (

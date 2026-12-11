@@ -92,7 +92,7 @@ const MyProduct = () => {
               return (
                 <tr key={item.id}>
                   <td className="cart_product">
-                    <a href="#">
+                    <a href={`/product/${item.id}`}>
                       <img
                         src={imageUrl}
                         alt=""
@@ -103,7 +103,7 @@ const MyProduct = () => {
 
                   <td className="cart_description">
                     <h4>
-                      <a href="#">{item.name}</a>
+                      <a href={`/product/${item.id}`}>{item.name}</a>
                     </h4>
                   </td>
 

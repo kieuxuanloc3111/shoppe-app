@@ -67,7 +67,7 @@ const Blog_detail = () => {
         <div className="row">
           <div className="col-sm-9">
             <div className="blog-post-area">
-              <h2 className="title text-center">Latest From our Blog</h2>
+              <h2 className="title text-center">Blog</h2>
 
               <div className="single-blog-post">
                 <h3>{data.title}</h3>
@@ -75,7 +75,7 @@ const Blog_detail = () => {
                 <div className="post-meta">
                   <ul>
                     <li>
-                      <i className="fa fa-user" /> Author ID: {data.id}
+                      <i className="fa fa-user" /> Admin
                     </li>
                     <li>
                       <i className="fa fa-calendar" /> {data.created_at}

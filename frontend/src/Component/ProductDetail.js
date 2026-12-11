@@ -158,59 +158,8 @@ const ProductDetail = () => {
               <b>Brand:</b> {brandName}
             </p>
 
-            <p>
-              <b>Detail:</b> {product.detail}
-            </p>
+            <p>{product.description}</p>
 
-            <p>
-              <b>Company:</b> {product.company}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Reviews Section */}
-      <div className="category-tab shop-details-tab">
-        <div className="col-sm-12">
-          <ul className="nav nav-tabs">
-            <li className="active">
-              <a href="#details" data-toggle="tab">
-                Details
-              </a>
-            </li>
-            <li>
-              <a href="#companyprofile" data-toggle="tab">
-                Company Profile
-              </a>
-            </li>
-            <li>
-              <a href="#tag" data-toggle="tab">
-                Tag
-              </a>
-            </li>
-            <li>
-              <a href="#reviews" data-toggle="tab">
-                Reviews (0)
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div className="tab-content">
-          <div className="tab-pane fade active in" id="details">
-            <p>{product.detail}</p>
-          </div>
-
-          <div className="tab-pane fade" id="companyprofile">
-            <p>{product.company_profile}</p>
-          </div>
-
-          <div className="tab-pane fade" id="tag">
-            <p>No tag</p>
-          </div>
-
-          <div className="tab-pane fade" id="reviews">
-            <p>No review yet.</p>
           </div>
         </div>
       </div>

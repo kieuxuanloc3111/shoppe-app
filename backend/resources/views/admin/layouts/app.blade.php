@@ -9,11 +9,9 @@
     <meta name="description" content="">
     <meta name="author" content="">
 
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('admin/assets/images/favicon.png') }}">
     <title>@yield('title', 'Admin')</title>
 
     <!-- CSS -->
-    <link href="{{ asset('admin/assets/libs/chartist/dist/chartist.min.css') }}" rel="stylesheet">
     <link href="{{ asset('admin/dist/css/style.min.css') }}" rel="stylesheet">
 </head>
 
@@ -48,7 +46,6 @@
 <script src="{{ asset('admin/assets/libs/jquery/dist/jquery.min.js') }}"></script>
 <script src="{{ asset('admin/assets/libs/popper.js/dist/umd/popper.min.js') }}"></script>
 <script src="{{ asset('admin/assets/libs/bootstrap/dist/js/bootstrap.min.js') }}"></script>
-<script src="{{ asset('admin/assets/extra-libs/sparkline/sparkline.js') }}"></script>
 <script src="{{ asset('admin/dist/js/waves.js') }}"></script>
 <script src="{{ asset('admin/dist/js/sidebarmenu.js') }}"></script>
 <script src="{{ asset('admin/dist/js/custom.min.js') }}"></script>

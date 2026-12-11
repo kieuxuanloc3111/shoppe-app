@@ -348,3 +348,36 @@ Vá xong cả 4 lỗi chặn P0. Tiếp: P2 (VNPay + escrow + payout).
   hold hủy → thường (không refund). Full suite 77 pass.
 - **File đụng:** WalletService, PaymentService, OrderController, create_orders migration; test RefundTest (mới).
 
+
+## 2026-12-11 — Dọn rác UI (React + admin blade)
+- **Làm gì:** Gỡ toàn bộ UI giả/tĩnh/template, giữ UI có gọi API thật.
+  - Repo: xóa `backend/frontend/` (HTML template tĩnh), `backend/nice-admin-lite-master/` (source template),
+    `backend/shoppe` (sqlite cũ 4 bảng, không dùng), `backend/public/frontend/` (asset blade client đã bỏ),
+    toolchain Vite backend không dùng (`resources/js|sass|css`, `vite.config.js`, `package*.json`), `public/ckfinder/samples`.
+  - Ảnh giả: hết ảnh template React (`frontend/public/frontend/images`, chỉ giữ `searchicon.png` cho CSS ô tìm kiếm),
+    logo/favicon/manifest CRA, ảnh template admin (users/*, logo, demo, favicon), lib chart dashboard (chartist, sparkline, moment).
+  - React: bỏ `MenuLeft` (danh mục/brand/price range giả), footer giả, top bar liên hệ/social giả, menu link chết,
+    Wishlist giả, Eco Tax + "Shipping Free" giả ở Cart, tab Company/Tag/Reviews giả ở ProductDetail, field `company` không tồn tại,
+    trang `/loginandregister`, `List_comment.js` (không dùng), Redux (không được mount), boilerplate CRA, `test.php` (phpinfo!).
+    Gỡ deps không dùng: redux/toolkit/react-redux, bootstrap/react-bootstrap, react-star-rating, testing-library, web-vitals.
+  - Admin: dashboard giả (số liệu/comment/thời tiết bịa) → 4 số đếm thật (users/shops/products/orders). Menu bỏ
+    Form Basic/Table/Icon/Blank/404. Header bỏ search giả + avatar giả, hiện tên admin. Profile bỏ map Ahmedabad + social.
+    Bỏ "Purchase History" (bảng `history` không còn code ghi, đã thay bằng orders): controller/model/view/route/migration.
+    Bỏ `MailNotify` + `emails/*` (không ai gọi).
+- **Vì sao:** User yêu cầu giao diện thật trước, thiếu bổ sung dần.
+- **Verify:** `php artisan test` 77 pass; blade compile + render dashboard/login OK; eslint (no-undef, import/no-unresolved) sạch.
+- **Cần user:** `npm install` trong `frontend/` (package.json đổi). Bảng `history` còn trong DB tới lần `migrate:fresh` sau.
+- **Còn tồn (chưa làm, ngoài phạm vi dọn):** React vẫn gọi API kiểu cũ (`item.price`, `item.image` JSON, giỏ localStorage,
+  checkout `name/phone`) trong khi backend đã sang `price_min`/`images`/variant/giỏ server/checkout mới → phần lớn trang
+  sản phẩm/giỏ/checkout đang hiển thị sai. Admin product index/edit vẫn dùng `image` JSON + `user` (đã có trong ROADMAP admin-track).
+
+## 2026-12-11 — Reset data về từ đầu (bỏ ảnh test + seed rác)
+- **Làm gì:** Xóa `backend/public/upload/` (50 ảnh test upload lúc dev, đang bị track git). `.gitignore` thêm
+  `/public/upload` (ảnh sản phẩm; `/public/uploads` = avatar + CKFinder đã ignore sẵn). Xóa seeder rác không ai gọi
+  (Blog '1111111', Brand, Category 'phim'). DatabaseSeeder gọi CountrySeeder (idempotent, updateOrInsert) + admin.
+  Code upload tự `mkdir` thư mục nên không cần giữ folder rỗng.
+- **Vì sao:** User: coi data trước là rác, làm lại từ đầu.
+- **Verify:** test mới DatabaseSeederTest (seed 2 lần: 1 admin, 8 countries, 0 product). Full suite 78 pass.
+- **File đụng:** .gitignore, database/seeders/*, tests/Feature/DatabaseSeederTest.php.
+- **Cần user:** `php artisan migrate:fresh --seed` (xóa sạch DB, tạo lại; product cũ trỏ ảnh đã xóa).
+  Danh mục/brand = admin tự tạo qua admin UI.

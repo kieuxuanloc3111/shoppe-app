@@ -7,17 +7,11 @@ use Illuminate\Support\Facades\DB;
 
 class CountrySeeder extends Seeder
 {
+    // idempotent — chạy lại không nhân bản
     public function run(): void
     {
-        DB::table('countries')->insert([
-            ['name' => 'Vietnam'],
-            ['name' => 'United States'],
-            ['name' => 'United Kingdom'],
-            ['name' => 'Japan'],
-            ['name' => 'Korea'],
-            ['name' => 'China'],
-            ['name' => 'Thailand'],
-            ['name' => 'Singapore'],
-        ]);
+        foreach (['Vietnam', 'United States', 'United Kingdom', 'Japan', 'Korea', 'China', 'Thailand', 'Singapore'] as $name) {
+            DB::table('countries')->updateOrInsert(['name' => $name]);
+        }
     }
 }

@@ -15,6 +15,7 @@ class ShopOrderResource extends JsonResource
             'subtotal'     => $this->subtotal,
             'shipping_fee' => $this->shipping_fee,
             'status'       => $this->status,
+            'shop'         => $this->whenLoaded('shop', fn () => $this->shop?->only(['id', 'name', 'slug'])),
             'items'        => OrderItemResource::collection($this->whenLoaded('items')),
             'fee'          => $this->whenLoaded('fee'),
             // thông tin nhận hàng (dùng cho màn seller) — khi order được nạp

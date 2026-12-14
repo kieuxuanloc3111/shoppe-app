@@ -64,20 +64,27 @@ class BlogController extends Controller
             ],401);
         }
 
-        // xác định level comment
-        $level = 0;
-        if($request->id_comment != 0){
-            $level = 1;
+        $blog = Blog::findOrFail($id);
+        $data = $request->validate([
+            'comment'    => 'required|string|max:2000',
+            'id_comment' => 'nullable|integer',
+        ]);
+
+        // trả lời: comment cha phải thuộc đúng blog này
+        $parentId = !empty($data['id_comment']) ? $data['id_comment'] : null;
+        if ($parentId && !Comment::where('id', $parentId)->where('blog_id', $blog->id)->exists()) {
+            return response()->json(['response' => 'error', 'message' => 'Bình luận gốc không tồn tại'], 422);
         }
 
+        // danh tính lấy từ token, KHÔNG từ request (chống mạo danh người khác)
         $comment = Comment::create([
-            'blog_id' => $id,
-            'user_id' => $request->id_user,
-            'parent_id' => $request->id_comment == 0 ? null : $request->id_comment,
-            'level' => $level,
-            'content' => $request->comment,
-            'user_name' => $request->name_user,
-            'user_avatar' => $request->image_user
+            'blog_id' => $blog->id,
+            'user_id' => $user->id,
+            'parent_id' => $parentId,
+            'level' => $parentId ? 1 : 0,
+            'content' => $data['comment'],
+            'user_name' => $user->name,
+            'user_avatar' => $user->avatar
         ]);
 
         return response()->json([
@@ -105,6 +112,9 @@ class BlogController extends Controller
                 'message'=>'Unauthenticated'
             ],401);
         }
+
+        Blog::findOrFail($id);
+        $request->validate(['rate' => 'required|integer|between:1,5']);
 
         $rate = Rate::where('blog_id',$id)
                 ->where('user_id',$user->id)

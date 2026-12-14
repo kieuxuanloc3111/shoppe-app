@@ -40,10 +40,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/shops', [ShopController::class, 'store']);
     Route::put('/seller/shop', [ShopController::class, 'update'])->middleware('seller');
 
+    Route::get('/me', [MemberController::class, 'me']);
     Route::post('/user/update/{id}',[MemberController::class, 'updateProfile']);
 
     // quản lý sản phẩm — chỉ người bán (có shop active)
     Route::middleware('seller')->group(function () {
+        // ảnh chèn trong mô tả sản phẩm (trình soạn thảo)
+        Route::post('/uploads/image', \App\Http\Controllers\EditorUploadController::class)->middleware('throttle:60,1');
+
         Route::post('/user/product/add', [ProductController::class, 'addProduct']);
         Route::get('/user/my-product', [ProductController::class, 'myProduct']);
         Route::get('/user/product/delete/{id}', [ProductController::class, 'deleteProduct']);

@@ -96,11 +96,11 @@ Admin = blade (giữ). Mỗi phase backend xong → thêm màn admin tương ứ
 (product/user/category/brand/blog/country/history) + dashboard rỗng.
 
 Cần thêm khi backend tới:
-- [ ] (sau P0) Quản lý shop: duyệt pending→active; danh mục + `commission_rate`
-- [ ] (sau P0) **Rewrite quản lý sản phẩm admin** theo shop+variant — hiện index/edit
+- [x] (sau P0) Quản lý shop: duyệt pending→active; danh mục + `commission_rate`
+- [x] (sau P0) **Rewrite quản lý sản phẩm admin** theo shop+variant — hiện index/edit
       hiển thị thiếu (giá dời xuống variant, ảnh sang bảng riêng). Admin nên chỉ xem/ẩn,
       không sửa giá (seller tự quản)
-- [ ] (sau P1) Xem tất cả đơn / shop_orders; bảng phí `shop_order_fees`
+- [x] (sau P1) Xem tất cả đơn / shop_orders; bảng phí `shop_order_fees`
 - [ ] (sau P2) Duyệt rút tiền (payout); đối soát ví
 - [ ] (sau P3) Xử lý tranh chấp/hoàn tiền; duyệt review
 - [ ] Dashboard doanh thu sàn thật (thay dashboard rỗng); quản lý seller

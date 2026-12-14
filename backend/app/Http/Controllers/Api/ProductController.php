@@ -86,15 +86,21 @@ class ProductController extends Controller
             $query->whereHas('variants', fn ($q) => $q->whereBetween('price', [$min, $max]));
         }
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            // danh mục cha → gồm cả sản phẩm của danh mục con cháu
+            $query->whereIn('category_id', $this->categoryWithDescendants((int) $request->category_id));
         }
         if ($request->filled('brand_id')) {
             $query->where('brand_id', $request->brand_id);
         }
+        if ($request->filled('shop_id')) {
+            $query->where('shop_id', $request->shop_id);
+        }
+
+        $perPage = min(max((int) $request->input('per_page', 6), 1), 48);
 
         return response()->json([
             'response'   => 'success',
-            'data'       => $query->paginate(6)->withQueryString(),
+            'data'       => $query->paginate($perPage)->withQueryString(),
             'categories' => Category::all(),
             'brands'     => Brand::all(),
         ], $this->successStatus);
@@ -243,6 +249,18 @@ class ProductController extends Controller
     }
 
     /* ============ helper ============ */
+
+    // ponytail: 1 query mỗi tầng cây — cây danh mục nông nên đủ
+    private function categoryWithDescendants(int $id): array
+    {
+        $all = [$id];
+        $level = [$id];
+        while ($level) {
+            $level = Category::whereIn('parent_id', $level)->pluck('id')->all();
+            $all = array_merge($all, $level);
+        }
+        return $all;
+    }
 
     // options/variants có thể tới dưới dạng JSON string (multipart) → decode
     private function validateProduct(Request $request): array

@@ -19,7 +19,7 @@ class OrderController extends Controller
     public function myOrders()
     {
         $orders = Order::where('buyer_id', auth()->id())
-            ->with(['shopOrders.items', 'shopOrders.fee'])
+            ->with(['shopOrders.items', 'shopOrders.fee', 'shopOrders.shop'])
             ->latest('id')
             ->get();
 
@@ -32,7 +32,7 @@ class OrderController extends Controller
         if ($order->buyer_id !== auth()->id()) {
             abort(403, 'Không phải đơn của bạn');
         }
-        $order->load(['shopOrders.items', 'shopOrders.fee']);
+        $order->load(['shopOrders.items', 'shopOrders.fee', 'shopOrders.shop']);
 
         return response()->json(['response' => 'success', 'data' => new OrderResource($order)]);
     }

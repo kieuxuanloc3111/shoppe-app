@@ -1,47 +1,64 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import './index.css';
-import App from './App';
-import { Routes, BrowserRouter, Route } from 'react-router-dom'
-import Home from './Component/Home';
-import Blog from './Component/Blog/Blog';
-import Blog_detail from './Component/Blog/Blog_detail';
-import Login from './Component/Member/Login';
-import Register from './Component/Member/Register';
-import UpdateUser from './Component/Member/UpdateUser';
-import AddProduct from './Component/Member/AddProduct';
-import MyProduct from './Component/Member/MyProduct';
-import EditProduct from './Component/Member/EditProduct';
-import ProductDetail from './Component/ProductDetail';
-import Cart from './Component/Cart';
-import Checkout from './Component/Checkout';
-import Search from './Component/Search';
-import ForgotPassword from './Component/Member/ForgotPassword';
-import ResetPassword from './Component/Member/ResetPassword';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import './styles/app.css';
+import { StoreProvider } from './store';
+import Layout, { RequireAuth } from './components/Layout';
+import Home from './pages/Home';
+import Search from './pages/Search';
+import Product from './pages/Product';
+import Shop from './pages/Shop';
+import Cart from './pages/Cart';
+import Checkout from './pages/Checkout';
+import VnpayReturn from './pages/VnpayReturn';
+import Orders, { OrderDetail } from './pages/Orders';
+import { Account, ForgotPassword, Login, Register, ResetPassword } from './pages/Auth';
+import { OpenShop, SellerLayout, SellerOrders, SellerProducts, SellerShop } from './pages/seller/Seller';
+import ProductForm from './pages/seller/ProductForm';
+import Blog, { BlogDetail } from './pages/Blog';
+import NotFound from './pages/NotFound';
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
+const auth = (el) => <RequireAuth>{el}</RequireAuth>;
+
+ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App>
+      <StoreProvider>
         <Routes>
-          <Route path='/home' element={<Home/>} />
-          <Route path='/blog' element={<Blog/>} />
-          <Route path="/blog_detail/:id" element={<Blog_detail/>} />
-          <Route path="/login" element={<Login/>} />
-          <Route path="/register" element={<Register/>} />
-          <Route path="/account/update" element={<UpdateUser/>} />
-          <Route path="/account/product/add" element={<AddProduct/>} />
-          <Route path="/account/product/list" element={<MyProduct/>} />
-          <Route path="/account/product/edit/:id" element={<EditProduct />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/cart" element={<Cart/>} />
-          <Route path="/checkout" element={<Checkout/>} />
-          <Route path="/search" element={<Search/>} />
-          <Route path="/forgot-password" element={<ForgotPassword/>} />
-          <Route path="/reset-password" element={<ResetPassword/>} />
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="search" element={<Search />} />
+            <Route path="product/:id" element={<Product />} />
+            <Route path="shop/:slug" element={<Shop />} />
+            <Route path="blog" element={<Blog />} />
+            <Route path="blog/:id" element={<BlogDetail />} />
+
+            <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="reset-password" element={<ResetPassword />} />
+            <Route path="account" element={auth(<Account />)} />
+
+            <Route path="cart" element={auth(<Cart />)} />
+            <Route path="checkout" element={auth(<Checkout />)} />
+            <Route path="payment/vnpay-return" element={<VnpayReturn />} />
+            <Route path="orders" element={auth(<Orders />)} />
+            <Route path="orders/:id" element={auth(<OrderDetail />)} />
+
+            <Route path="seller/open" element={auth(<OpenShop />)} />
+            <Route path="seller" element={auth(<SellerLayout />)}>
+              <Route index element={<Navigate to="products" replace />} />
+              <Route path="products" element={<SellerProducts />} />
+              <Route path="products/new" element={<ProductForm />} />
+              <Route path="products/:id/edit" element={<ProductForm />} />
+              <Route path="orders" element={<SellerOrders />} />
+              <Route path="shop" element={<SellerShop />} />
+            </Route>
+
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Routes>
-      </App>
+      </StoreProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

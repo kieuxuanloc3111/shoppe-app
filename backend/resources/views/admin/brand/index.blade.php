@@ -1,71 +1,55 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Brand')
+@section('title', 'Thương hiệu')
 
 @section('content')
-
-<div class="page-breadcrumb">
-    <div class="row">
-        <div class="col-5 align-self-center">
-            <h4 class="page-title">Brand</h4>
-        </div>
-        <div class="col-7 align-self-center text-end">
-            <a href="{{ route('admin.brand.create') }}"
-               class="btn btn-success text-white">
-                Add Brand
-            </a>
-        </div>
+<div class="page-head">
+    <div>
+        <h1>Thương hiệu</h1>
+        <p class="sub">Người bán chọn thương hiệu khi đăng sản phẩm.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="{{ route('admin.brand.create') }}">Thêm thương hiệu</a>
     </div>
 </div>
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-body">
-
-                    <div class="table-responsive">
-                        <table class="table table-striped table-bordered no-wrap">
-                            <thead>
-                                <tr>
-                                    <th width="80">ID</th>
-                                    <th>Name</th>
-                                    <th width="150">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($brands as $brand)
-                                    <tr>
-                                        <td>{{ $brand->id }}</td>
-                                        <td>{{ $brand->name }}</td>
-                                        <td>
-                                            <a href="{{ route('admin.brand.edit', $brand->id) }}"
-                                               class="btn btn-sm btn-warning text-white">
-                                                Edit
-                                            </a>
-
-                                            <a href="{{ route('admin.brand.delete', $brand->id) }}"
-                                               class="btn btn-sm btn-danger"
-                                               onclick="return confirm('Delete this brand?')">
-                                                Delete
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="3" class="text-center">
-                                            No brand found
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                </div>
-            </div>
+<section class="panel">
+    @if ($brands->isEmpty())
+        <div class="empty">
+            <strong>Chưa có thương hiệu nào</strong>
+            <p>Thêm thương hiệu để người bán gắn vào sản phẩm.</p>
+            <a class="btn btn-primary" href="{{ route('admin.brand.create') }}">Thêm thương hiệu</a>
         </div>
-    </div>
-</div>
-
+    @else
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Tên</th>
+                    @isset($productCounts)<th class="num">Sản phẩm</th>@endisset
+                    <th><span class="sr-only">Thao tác</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach ($brands as $item)
+                    <tr>
+                        <td><a class="title" href="{{ route('admin.brand.edit', $item->id) }}">{{ $item->name }}</a></td>
+                        @isset($productCounts)<td class="num">{{ number_format($productCounts[$item->id] ?? 0, 0, ',', '.') }}</td>@endisset
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn btn-sm" href="{{ route('admin.brand.edit', $item->id) }}">Sửa</a>
+                                <form method="POST" action="{{ route('admin.brand.delete', $item->id) }}"
+                                      data-confirm="Xóa thương hiệu &quot;{{ $item->name }}&quot;?" data-confirm-label="Xóa">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-danger">Xóa<span class="sr-only"> {{ $item->name }}</span></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</section>
 @endsection

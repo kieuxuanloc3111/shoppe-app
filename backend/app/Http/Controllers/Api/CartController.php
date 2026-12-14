@@ -96,7 +96,7 @@ class CartController extends Controller
 
     private function cartPayload(Cart $cart): array
     {
-        $cart->load(['items.variant.product.images']);
+        $cart->load(['items.variant.product.images', 'items.variant.product.shop']);
 
         $items = $cart->items->map(function (CartItem $item) {
             $variant = $item->variant;
@@ -114,6 +114,7 @@ class CartController extends Controller
                     'id'    => $product->id ?? null,
                     'name'  => $product->name ?? null,
                     'image' => optional($product?->images->first())->url ?? '',
+                    'shop'  => $product?->shop?->only(['id', 'name', 'slug']),
                 ],
                 'option_values' => $variant->option_values ?? null,
             ];

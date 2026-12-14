@@ -27,10 +27,13 @@ Auth::routes(['register' => false, 'reset' => false, 'verify' => false, 'confirm
 /*
 |--------------------------------------------------------------------------
 | ADMIN ROUTES (LEVEL = 1)
+| Hành động làm đổi dữ liệu dùng POST/PUT/PATCH/DELETE (có CSRF), không dùng GET.
 |--------------------------------------------------------------------------
 */
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\ShopController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\CountryController;
 use App\Http\Controllers\Admin\BlogController as AdminBlogController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -42,41 +45,35 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
 
-        Route::get('/dashboard', [DashboardController::class, 'index'])
-            ->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-        Route::get('/profile', [UserController::class, 'profile'])
-            ->name('profile');
+        // ảnh cho trình soạn thảo + ảnh bìa blog
+        Route::post('/upload/image', \App\Http\Controllers\EditorUploadController::class)
+            ->middleware('throttle:60,1')->name('upload.image');
 
-        Route::post('/profile', [UserController::class, 'update'])
-            ->name('profile.update');
+        Route::get('/profile', [UserController::class, 'profile'])->name('profile');
+        Route::post('/profile', [UserController::class, 'update'])->name('profile.update');
 
-        // USER LIST
-        Route::get('/user', [UserController::class, 'index'])
-            ->name('user.index');
+        // USER (admin không tạo user — user tự đăng ký ở client)
+        Route::get('/user', [UserController::class, 'index'])->name('user.index');
+        Route::get('/user/{id}/edit', [UserController::class, 'edit'])->name('user.edit');
+        Route::put('/user/{id}', [UserController::class, 'update_member'])->name('user.update');
+        Route::delete('/user/{id}', [UserController::class, 'destroy'])->name('user.delete');
 
-        Route::get('/user/{id}/edit', [UserController::class, 'edit'])
-            ->name('user.edit');
+        // SHOP: duyệt / tạm khóa
+        Route::get('/shop', [ShopController::class, 'index'])->name('shop.index');
+        Route::patch('/shop/{id}/approve', [ShopController::class, 'approve'])->name('shop.approve');
+        Route::patch('/shop/{id}/suspend', [ShopController::class, 'suspend'])->name('shop.suspend');
 
-        Route::put('/user/{id}', [UserController::class, 'update_member'])
-            ->name('user.update');
+        // PRODUCT: xem / ẩn / xóa mềm (giá do seller quản lý)
+        Route::get('/product', [AdminProductController::class, 'index'])->name('product.index');
+        Route::get('/product/{id}', [AdminProductController::class, 'show'])->name('product.show');
+        Route::patch('/product/{id}/toggle', [AdminProductController::class, 'toggle'])->name('product.toggle');
+        Route::delete('/product/{id}', [AdminProductController::class, 'destroy'])->name('product.delete');
 
-        Route::get('/user/{id}/delete', [UserController::class, 'destroy'])
-            ->name('user.delete');
-
-        // PRODUCT ADMIN
-        Route::get('/product', [AdminProductController::class, 'index'])
-            ->name('product.index');
-
-        Route::get('/product/{id}/edit', [AdminProductController::class, 'edit'])
-            ->name('product.edit');
-
-        Route::put('/product/{id}', [AdminProductController::class, 'update'])
-            ->name('product.update');
-
-        Route::get('/product/{id}/delete', [AdminProductController::class, 'destroy'])
-            ->name('product.delete');
-
+        // ORDER: chỉ xem
+        Route::get('/order', [OrderController::class, 'index'])->name('order.index');
+        Route::get('/order/{id}', [OrderController::class, 'show'])->name('order.show');
 
         // COUNTRY
         Route::get('/country', [CountryController::class, 'index'])->name('country.index');
@@ -92,7 +89,7 @@ Route::prefix('admin')
         Route::post('/blogs', [AdminBlogController::class, 'store'])->name('blog.store');
         Route::get('/blogs/{id}/edit', [AdminBlogController::class, 'edit'])->name('blog.edit');
         Route::put('/blogs/{id}', [AdminBlogController::class, 'update'])->name('blog.update');
-        Route::get('/blogs/{id}/delete', [AdminBlogController::class, 'destroy'])->name('blog.delete');
+        Route::delete('/blogs/{id}', [AdminBlogController::class, 'destroy'])->name('blog.delete');
 
         // CATEGORY
         Route::get('/category', [CategoryController::class, 'index'])->name('category.index');
@@ -100,7 +97,7 @@ Route::prefix('admin')
         Route::post('/category', [CategoryController::class, 'store'])->name('category.store');
         Route::get('/category/{id}/edit', [CategoryController::class, 'edit'])->name('category.edit');
         Route::put('/category/{id}', [CategoryController::class, 'update'])->name('category.update');
-        Route::get('/category/{id}/delete', [CategoryController::class, 'destroy'])->name('category.delete');
+        Route::delete('/category/{id}', [CategoryController::class, 'destroy'])->name('category.delete');
 
         // BRAND
         Route::get('/brand', [BrandController::class, 'index'])->name('brand.index');
@@ -108,5 +105,5 @@ Route::prefix('admin')
         Route::post('/brand', [BrandController::class, 'store'])->name('brand.store');
         Route::get('/brand/{id}/edit', [BrandController::class, 'edit'])->name('brand.edit');
         Route::put('/brand/{id}', [BrandController::class, 'update'])->name('brand.update');
-        Route::get('/brand/{id}/delete', [BrandController::class, 'destroy'])->name('brand.delete');
+        Route::delete('/brand/{id}', [BrandController::class, 'destroy'])->name('brand.delete');
     });

@@ -381,3 +381,68 @@ Vá xong cả 4 lỗi chặn P0. Tiếp: P2 (VNPay + escrow + payout).
 - **File đụng:** .gitignore, database/seeders/*, tests/Feature/DatabaseSeederTest.php.
 - **Cần user:** `php artisan migrate:fresh --seed` (xóa sạch DB, tạo lại; product cũ trỏ ảnh đã xóa).
   Danh mục/brand = admin tự tạo qua admin UI.
+
+## 2026-12-11 — Admin blade: làm lại toàn bộ giao diện + màn shop/đơn/sản phẩm mới
+- **Làm gì:** Bỏ template Nice Admin (xóa `public/admin/assets`, `public/admin/dist`), thay bằng CSS tự viết
+  `public/admin/admin.css` (design system chung với storefront: ink/jade/marigold/lacquer, Bricolage Grotesque +
+  Be Vietnam Pro). Layout mới (sidebar ink, topbar, flash, hộp xác nhận `<dialog>`, footer "kieuxuanloc 2026"),
+  trang login riêng. Màn mới: Gian hàng (lọc trạng thái, duyệt pending→active, mở lại, tạm khóa), Đơn hàng
+  (chỉ xem: danh sách + chi tiết item/phí/giao dịch), Sản phẩm viết lại theo shop+variant (lọc, xem chi tiết
+  variant/ảnh, ẩn/hiện `is_active`, xóa mềm; bỏ màn sửa — admin không sửa giá). Dashboard số liệu thật.
+  Ngành hàng hiển thị dạng cây + hoa hồng. Người dùng: tìm/lọc vai trò-trạng thái, sửa có trạng thái khóa.
+- **Đổi hành vi:** route xóa (user/blog/category/brand) từ GET sang DELETE (chống CSRF); chặn xóa danh mục/
+  thương hiệu còn sản phẩm (FK cascade sẽ xóa cứng sản phẩm của seller); chặn chọn con cháu làm danh mục cha
+  (vòng lặp cây); admin không tự hạ quyền/tự khóa; sửa user validate email unique + giữ phone/address (form cũ
+  thiếu 2 field nên lưu là mất). Thêm quan hệ `Order::payments()`.
+- **Verify:** tests/Feature/AdminPanelTest.php (35 test: mọi màn GET render 200, 403 non-admin, 404, trạng thái
+  sai, chặn xóa...). Full suite pass.
+- **File đụng:** routes/web.php, app/Http/Controllers/Admin/*, app/Models/Order.php, resources/views/admin/**,
+  resources/views/auth/login.blade.php, public/admin/admin.css.
+- **Cần user:** không cần migrate. Chạy `php artisan view:clear` nếu thấy view cũ.
+
+## 2026-12-11 — Viết lại storefront React (frontend/) nối API /api/v1
+- **Làm gì:** Xóa toàn bộ frontend cũ (src/Component, src/Context, public/frontend/* bootstrap/fontawesome). Viết mới:
+  src/api.js (axios 1 chỗ base URL + bearer token), src/store.js (user/shop/giỏ server/danh mục),
+  src/components/{Layout,ui}.js, src/pages/* (trang chủ, tìm kiếm + lọc, chi tiết SP + chọn phân loại, gian hàng,
+  giỏ theo shop, đặt hàng COD/VNPay, trang VNPay trả về, đơn mua + hủy/đã nhận, đăng nhập/đăng ký/quên/đặt lại
+  mật khẩu, tài khoản, kênh người bán: mở shop, sản phẩm thêm/sửa/xóa với option+variant+ảnh, đơn shop
+  xác nhận/giao/đã giao, sửa shop; blog + bình luận + chấm sao; 404). CSS thuần src/styles/app.css theo design system chung.
+- **Backend (nhỏ):** `GET /me` (user + shop); advanced-search thêm `shop_id`, `per_page` (1–48), lọc danh mục cha gồm
+  con cháu; giỏ trả `product.shop`; đơn trả `shop_orders.*.shop`; bình luận blog lấy danh tính từ token (trước đây
+  tin `id_user` client → mạo danh được) + validate; chấm sao validate 1–5 + 404 blog.
+- **Verify:** tests/Feature/StorefrontApiTest.php (12 test). Full suite pass. `CI=true npm run build` sạch, eslint sạch.
+- **File đụng:** frontend/**, backend/routes/api.php, Api/{Member,Product,Cart,Order,Blog}Controller.php,
+  Resources/ShopOrderResource.php, tests/Feature/StorefrontApiTest.php.
+- **Cần user:** không migrate. Đặt `VNP_RETURN_URL=http://localhost:3000/payment/vnpay-return` trong backend .env
+  để VNPay quay về trang React.
+
+## 2026-12-11 — Bỏ CKFinder; trình soạn thảo Quill 2 + upload ảnh hiện đại (admin + React)
+- **Làm gì:**
+  - Xóa `backend/public/ckfinder` (CKFinder lỗi thời + connector cho upload KHÔNG cần đăng nhập — lỗ bảo mật) và CKEditor 4.
+  - BE: `EditorUploadController` (invokable) dùng chung: `POST /admin/upload/image` (web, admin, name `admin.upload.image`)
+    + `POST /api/v1/uploads/image` (sanctum + seller). Validate ảnh jpg/png/webp/gif ≤ 5 MB, tên = uuid + đuôi đoán
+    từ nội dung (không tin tên client), lưu `public/uploads/editor/YYYY/MM` (gitignore sẵn), throttle 60/phút.
+    Trả `{path, url}` (201).
+  - Admin blog form: Quill 2 (CDN jsdelivr) thay CKEditor; ảnh chọn/kéo thả/dán → upload server (không base64 vào DB);
+    ảnh bìa = chọn file → upload → lưu path. Layout admin thêm `@stack('styles')`.
+  - React: `components/RichEditor.js` (Quill 2, cùng cơ chế upload qua API seller), dùng cho mô tả sản phẩm ở
+    form người bán, lazy-load (chỉ tải khi mở form). Render HTML qua `safeHtml` (DOMPurify) ở trang sản phẩm + blog;
+    mô tả text thuần cũ vẫn hiển thị (giữ xuống dòng). Admin product show vẫn `strip_tags` (an toàn).
+  - Deps mới frontend: `quill`, `dompurify` (user cho phép AI chạy `npm install`).
+- **Vì sao:** User yêu cầu bỏ CKFinder, dùng upload ảnh + soạn văn bản hiện đại cả 2 bên.
+- **Verify:** `EditorUploadTest` 6 test (admin ok, tên file không lấy từ client, file .php 422, > 5 MB 422, user thường 403,
+  khách 401, seller API ok, user chưa có shop 403). Full suite 131 pass; blade compile OK; `CI=true npm run build` OK.
+- **Chưa kiểm:** chạy thật trên trình duyệt (cổng 8000 đang bị app khác chiếm).
+- **File đụng:** app/Http/Controllers/EditorUploadController.php, routes/web.php, routes/api.php,
+  resources/views/admin/blog/form.blade.php, resources/views/admin/layouts/app.blade.php, tests/Feature/EditorUploadTest.php,
+  frontend/src/components/RichEditor.js, src/api.js, src/pages/{Product,Blog}.js, src/pages/seller/ProductForm.js,
+  src/styles/app.css, package.json (+lock).
+
+## 2026-12-14 — Sửa lỗi màn trắng React
+- **Làm gì:** `Layout.js`: `useEffect(() => window.scrollTo(0, 0))` trả Promise trên Chrome mới → React gọi như hàm
+  cleanup → "destroy is not a function", sập cả trang. Thêm ngoặc `{ }` để effect không trả gì (Product.js sửa cùng kiểu).
+  CSS: bỏ thanh cuộn dọc thừa ở `.tabs` (React + admin), chữ đoạn văn trong editor không còn bị xám.
+- **Vì sao:** User mở React thấy màn trắng. Build + lint không bắt được lỗi runtime này.
+- **Verify:** Mở từng route React (khách/buyer/seller) + các trang admin bằng Chrome headless với backend tạm (sqlite riêng):
+  không trang trắng, không exception; dán ảnh trong editor, lưu sản phẩm, đăng blog kèm ảnh OK.
+- **File đụng:** frontend/src/components/Layout.js, src/pages/Product.js, src/styles/app.css, backend/public/admin/admin.css.

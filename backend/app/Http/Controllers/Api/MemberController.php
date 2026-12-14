@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ShopResource;
+use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -10,6 +12,18 @@ use Intervention\Image\Drivers\Gd\Driver;
 class MemberController extends Controller
 {
     public $successStatus = 200;
+
+    // tài khoản đang đăng nhập + gian hàng (nếu có) — SPA dùng để biết có phải người bán
+    public function me()
+    {
+        $user = auth()->user();
+
+        return response()->json([
+            'response' => 'success',
+            'data'     => new UserResource($user),
+            'shop'     => $user->shop ? new ShopResource($user->shop) : null,
+        ], $this->successStatus);
+    }
 
     // $id trong URL BỊ BỎ QUA — chỉ sửa được chính tài khoản đang đăng nhập (chống IDOR).
     public function updateProfile(Request $request, $id = null)

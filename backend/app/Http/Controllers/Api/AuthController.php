@@ -21,32 +21,7 @@ class AuthController extends Controller
     {
         $data = $request->all();
 
-        $avatarName = null;
-
-        if (!empty($data['avatar']) && strpos($data['avatar'], 'base64,')) {
-
-            // tách header và data
-            [$meta, $content] = explode(',', $data['avatar']);
-
-            // lấy extension
-            preg_match('/data:image\/(\w+);base64/', $meta, $matches);
-            $extension = $matches[1] ?? 'png';
-
-            $avatarName = time().'.'.$extension;
-
-            // decode base64
-            $imageData = base64_decode($content);
-
-            // đảm bảo folder tồn tại
-            $path = public_path('uploads/avatars');
-            if (!file_exists($path)) {
-                mkdir($path, 0777, true);
-            }
-
-            // lưu file
-            file_put_contents($path.'/'.$avatarName, $imageData);
-        }
-
+        // KHÔNG nhận avatar ở đây: endpoint công khai, đổi avatar làm ở hồ sơ (đã đăng nhập + kiểm ảnh)
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
@@ -54,7 +29,6 @@ class AuthController extends Controller
             'phone' => $data['phone'] ?? null,
             'address' => $data['address'] ?? null,
             'role' => 'user',
-            'avatar' => $avatarName
         ]);
 
         return response()->json([

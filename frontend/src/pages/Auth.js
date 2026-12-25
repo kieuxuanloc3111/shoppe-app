@@ -199,7 +199,7 @@ export function Account() {
         <div className="actions">
           {shown ? <img src={shown} alt="Ảnh đại diện" width="64" height="64" style={{ borderRadius: '50%', objectFit: 'cover', width: 64, height: 64 }} />
             : <div className="shop-logo" style={{ width: 64, height: 64, borderRadius: '50%', fontSize: 26 }} aria-hidden="true">{user.name.charAt(0).toUpperCase()}</div>}
-          <label className="field"><span>Ảnh đại diện</span><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={pickAvatar} /></label>
+          <label className="field"><span>Ảnh đại diện</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickAvatar} /></label>
         </div>
         <label className="field"><span>Họ tên</span><input required maxLength={255} {...f.bind('name')} /></label>
         <div className="form-row">

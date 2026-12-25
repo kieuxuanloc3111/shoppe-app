@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ShopResource;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
 
@@ -37,27 +40,12 @@ class MemberController extends Controller
             'phone'    => 'nullable|string|max:20',
             'address'  => 'nullable|string|max:500',
             'password' => 'nullable|string|min:6',
-            'avatar'   => 'nullable|string',
+            'avatar'   => 'nullable|string|max:7000000', // base64 của ảnh ~5 MB
         ]);
 
-        // avatar mới (base64) → resize + lưu; không có thì giữ nguyên
-        if (!empty($data['avatar']) && strpos($data['avatar'], ';')) {
-            $file = $data['avatar'];
-
-            if ($user->avatar && file_exists(public_path('uploads/avatars/' . $user->avatar))) {
-                unlink(public_path('uploads/avatars/' . $user->avatar));
-            }
-
-            $name = time() . '.' . explode('/', explode(':', substr($file, 0, strpos($file, ';')))[1])[1];
-            $imageData = base64_decode(explode(',', $file)[1]);
-
-            $path = public_path('uploads/avatars');
-            if (!file_exists($path)) {
-                mkdir($path, 0777, true);
-            }
-
-            (new ImageManager(new Driver()))->read($imageData)->resize(200, 200)->save($path . '/' . $name);
-            $data['avatar'] = $name;
+        // avatar mới (base64) → kiểm + resize + lưu; không có thì giữ nguyên
+        if (!empty($data['avatar'])) {
+            $data['avatar'] = $this->storeAvatar($data['avatar'], $user->avatar);
         } else {
             unset($data['avatar']); // giữ avatar cũ
         }
@@ -80,5 +68,43 @@ class MemberController extends Controller
             'token' => $token,
             'Auth' => $user->only(['id', 'name', 'email', 'phone', 'address', 'avatar']),
         ], $this->successStatus);
+    }
+
+    /**
+     * Lưu avatar từ data URL. Đuôi file lấy từ NỘI DUNG ảnh, không từ dữ liệu client khai
+     * (khai "image/php" mà tin theo là ghi được file .php vào thư mục public).
+     */
+    private function storeAvatar(string $dataUrl, ?string $old): string
+    {
+        $binary = base64_decode(substr($dataUrl, (int) strpos($dataUrl, ',') + 1), true);
+        $info = $binary ? @getimagesizefromstring($binary) : false;
+        $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+
+        // chặn kích thước điểm ảnh: file nhỏ vẫn có thể bung ra ngốn hết RAM
+        if (!$ext || $info[0] * $info[1] > 25_000_000) {
+            $this->invalidAvatar();
+        }
+
+        $dir = public_path('uploads/avatars');
+        File::ensureDirectoryExists($dir);
+        $name = Str::uuid() . '.' . $ext;
+
+        try {
+            // vẽ lại ảnh → mọi dữ liệu nhét kèm trong file gốc bị bỏ
+            (new ImageManager(new Driver()))->read($binary)->resize(200, 200)->save("$dir/$name");
+        } catch (\Intervention\Image\Exceptions\RuntimeException) {
+            $this->invalidAvatar(); // header đúng nhưng dữ liệu ảnh hỏng
+        }
+
+        if ($old) {
+            File::delete($dir . '/' . basename($old)); // chỉ xóa ảnh cũ khi ảnh mới đã lưu xong
+        }
+
+        return $name;
+    }
+
+    private function invalidAvatar(): never
+    {
+        throw ValidationException::withMessages(['avatar' => 'Ảnh đại diện phải là JPG, PNG hoặc WebP hợp lệ.']);
     }
 }

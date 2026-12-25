@@ -215,9 +215,9 @@ class ProductController extends Controller
                 'description' => $data['description'] ?? null,
             ]);
 
-            // thay toàn bộ option + variant (đơn giản cho MVP)
+            // option (tên nhóm + giá trị) không bảng nào trỏ tới → thay hết cho gọn.
+            // variant thì KHÔNG xóa hết: syncVariants giữ lại variant cũ (xem chú thích ở đó).
             $product->options()->delete();
-            $product->variants()->delete();
             $this->syncOptions($product, $data['options']);
             $this->syncVariants($product, $data['variants']);
 
@@ -304,17 +304,50 @@ class ProductController extends Controller
         }
     }
 
+    /**
+     * Sửa sản phẩm: variant cùng tổ hợp phân loại (cùng option_values, VD {Màu: Đỏ, Size: M})
+     * được GIỮ NGUYÊN id, chỉ cập nhật giá/kho/sku. Chỉ tổ hợp bị bỏ hẳn mới bị xóa.
+     *
+     * Trước đây xóa hết rồi tạo lại → id đổi mỗi lần lưu: giỏ hàng của khách bị xóa theo (FK cascade),
+     * đơn cũ mất liên kết variant nên khách hủy đơn không hoàn được kho.
+     * Form React không cần gửi id: khớp theo option_values là đủ.
+     */
     private function syncVariants(Products $product, array $variants): void
     {
+        $existing = $product->variants()->get();
+        $keptIds = [];
+
         foreach ($variants as $v) {
-            ProductVariant::create([
-                'product_id'    => $product->id,
+            $attrs = [
                 'sku'           => $v['sku'] ?? null,
                 'price'         => $v['price'],
                 'stock'         => $v['stock'],
                 'option_values' => $v['option_values'] ?? null,
-            ]);
+            ];
+
+            $match = $existing->first(fn (ProductVariant $e) => !in_array($e->id, $keptIds, true)
+                && $this->sameOptions($e->option_values, $attrs['option_values']));
+
+            if ($match) {
+                $match->update($attrs);
+                $keptIds[] = $match->id;
+            } else {
+                ProductVariant::create(['product_id' => $product->id] + $attrs);
+            }
         }
+
+        // tổ hợp không còn trong form (VD seller bỏ màu Đỏ) → xóa variant đó
+        $existing->whereNotIn('id', $keptIds)->each->delete();
+    }
+
+    // so 2 tổ hợp phân loại, không phụ thuộc thứ tự key ({Màu, Size} == {Size, Màu})
+    private function sameOptions(?array $a, ?array $b): bool
+    {
+        $a = $a ?? [];
+        $b = $b ?? [];
+        ksort($a);
+        ksort($b);
+        return $a == $b;
     }
 
     private function uploadImages(Products $product, Request $request): void

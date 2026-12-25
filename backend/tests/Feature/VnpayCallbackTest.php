@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Shop;
+use App\Models\ShopOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,6 +23,9 @@ class VnpayCallbackTest extends TestCase
     private function payment(int $amount = 250000): Payment
     {
         $order = Order::create(['buyer_id' => User::factory()->create()->id, 'receiver_name' => 'A', 'receiver_phone' => '09', 'receiver_address' => 'H', 'grand_total' => $amount, 'payment_method' => 'vnpay']);
+        // đơn thật luôn có ít nhất 1 gói hàng; không có thì callback coi như "không còn gì phải thu"
+        $shop = Shop::create(['user_id' => User::factory()->create()->id, 'name' => 'S', 'slug' => 's' . uniqid(), 'status' => 'active']);
+        ShopOrder::create(['order_id' => $order->id, 'shop_id' => $shop->id, 'subtotal' => $amount, 'status' => 'pending']);
         return Payment::create(['order_id' => $order->id, 'gateway' => 'vnpay', 'amount' => $amount, 'status' => 'pending']);
     }
 

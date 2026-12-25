@@ -50,6 +50,8 @@ export function errorMessage(err, fallback = 'Có lỗi xảy ra. Thử lại sa
   }
   if (err.response.status === 403) return d.message || 'Bạn không có quyền làm việc này.';
   if (err.response.status === 404) return 'Không tìm thấy nội dung này.';
+  // backend giới hạn số lần thử (VD đăng nhập 5 lần/phút)
+  if (err.response.status === 429) return 'Bạn thử quá nhiều lần. Đợi khoảng 1 phút rồi thử lại.';
   return d.message || fallback;
 }
 

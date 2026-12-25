@@ -24,21 +24,29 @@ class CheckoutController extends Controller
 
         $userId = auth()->id();
 
-        $cart = Cart::with('items')->where('user_id', $userId)->first();
-        if (!$cart || $cart->items->isEmpty()) {
-            return response()->json(['response' => 'error', 'message' => 'Giỏ hàng trống'], 400);
-        }
+        $order = DB::transaction(function () use ($data, $userId) {
 
-        $order = DB::transaction(function () use ($cart, $data, $userId) {
+            // Khóa giỏ rồi mới đọc item: bấm "Đặt hàng" 2 lần (hoặc 2 tab) cùng lúc thì request sau phải
+            // chờ request trước dọn giỏ xong → thấy giỏ trống → 400, không tạo đơn thứ hai.
+            $cart = Cart::where('user_id', $userId)->lockForUpdate()->first();
+            // khóa variant theo thứ tự id cố định → 2 giỏ chung sản phẩm không khóa chéo nhau (deadlock)
+            $items = $cart ? $cart->items()->orderBy('variant_id')->get() : collect();
+            if ($items->isEmpty()) {
+                abort(response()->json(['response' => 'error', 'message' => 'Giỏ hàng trống'], 400));
+            }
 
             // gom theo shop; khóa variant, kiểm + trừ kho (chống oversell khi đặt đồng thời)
             $byShop = [];
-            foreach ($cart->items as $ci) {
+            foreach ($items as $ci) {
                 $variant = ProductVariant::whereKey($ci->variant_id)->lockForUpdate()->first();
 
-                if (!$variant) {
+                // sản phẩm đã xóa / bị ẩn / gian hàng bị khóa sau khi khách bỏ vào giỏ → không cho đặt
+                // (trước đây sản phẩm xóa mềm làm $variant->product = null → lỗi 500)
+                if (!$variant || !$variant->isPurchasable()) {
+                    $name = $variant?->product?->name ?? 'trong giỏ';
                     abort(response()->json([
-                        'response' => 'error', 'message' => 'Sản phẩm không còn tồn tại',
+                        'response' => 'error',
+                        'message'  => "Sản phẩm \"{$name}\" hiện không còn bán, hãy bỏ khỏi giỏ hàng",
                     ], 422));
                 }
                 if ($variant->stock < $ci->qty) {
@@ -84,6 +92,8 @@ class CheckoutController extends Controller
                         'unit_price'    => $price,
                         'qty'           => $qty,
                         'line_total'    => $lineTotal,
+                        // chốt % hoa hồng ngay lúc đặt → seller không né phí bằng cách xóa/đổi danh mục sản phẩm
+                        'commission_rate' => $product->category?->commission_rate ?? 0,
                     ]);
                 }
 
@@ -93,7 +103,7 @@ class CheckoutController extends Controller
 
             $order->update(['grand_total' => $grand]);
 
-            $cart->items()->delete(); // dọn giỏ
+            $cart->items()->whereIn('id', $items->pluck('id'))->delete(); // dọn đúng các dòng đã đặt
 
             return $order;
         });

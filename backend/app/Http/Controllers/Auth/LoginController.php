@@ -50,6 +50,13 @@ class LoginController extends Controller
             ]);
         }
 
+        // admin bị khóa không đăng nhập được (trước đây trạng thái 'banned' không được kiểm)
+        if ($user->status === 'banned') {
+            Auth::logout();
+
+            return redirect()->route('login')->withErrors(['email' => 'Tài khoản đã bị khóa']);
+        }
+
 
         return redirect()->route('admin.dashboard');
     }

@@ -47,7 +47,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // token hết hạn sau 30 ngày (phút). Trước đây null = vĩnh viễn: lộ 1 token là dùng mãi.
+    // Token hết hạn vẫn nằm trong DB tới khi chạy `php artisan sanctum:prune-expired`.
+    'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

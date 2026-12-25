@@ -19,6 +19,14 @@ class AdminMiddleware
             abort(403, 'Bạn không có quyền admin');
         }
 
+        // admin bị admin khác khóa khi đang đăng nhập → đá ra ngay ở request kế tiếp
+        if (auth()->user()->status === 'banned') {
+            auth()->logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['email' => 'Tài khoản đã bị khóa']);
+        }
+
         return $next($request);
     }
 }

@@ -13,7 +13,8 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\PaymentController;
 
 Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login',    [AuthController::class, 'login']);
+// tối đa 5 lần/phút mỗi IP → chặn dò mật khẩu hàng loạt (trước đây không giới hạn)
+Route::post('/login',    [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // forgot / reset password (ported from blade Frontend)
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);

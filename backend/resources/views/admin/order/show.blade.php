@@ -90,7 +90,13 @@
                                     {{ strtoupper($pay->gateway) }}
                                     <span class="meta">{{ $pay->gateway_txn_id ?: 'Chưa có mã giao dịch' }}, {{ $pay->created_at?->format('d/m H:i') }}</span>
                                 </td>
-                                <td>@include('admin.partials.status', ['s' => $pay->status])</td>
+                                <td>
+                                    @include('admin.partials.status', ['s' => $pay->status])
+                                    {{-- khách đã trả nhưng đơn hủy / trả trùng / trả thừa → admin hoàn tay qua VNPay --}}
+                                    @if ($pay->refund_due)
+                                        <span class="meta"><strong>Cần hoàn tiền cho khách</strong></span>
+                                    @endif
+                                </td>
                                 <td class="money">{{ $money($pay->amount) }}</td>
                             </tr>
                         @endforeach

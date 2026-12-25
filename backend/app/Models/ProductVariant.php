@@ -17,4 +17,15 @@ class ProductVariant extends Model
     {
         return $this->belongsTo(Products::class, 'product_id');
     }
+
+    // Còn bán được không: sản phẩm chưa xóa (quan hệ product() tự bỏ bản xóa mềm → null),
+    // đang hiện, và gian hàng đang hoạt động. Dùng chung cho thêm giỏ + đặt hàng.
+    public function isPurchasable(): bool
+    {
+        $product = $this->product;
+
+        return $product !== null
+            && $product->is_active
+            && $product->shop?->status === 'active';
+    }
 }

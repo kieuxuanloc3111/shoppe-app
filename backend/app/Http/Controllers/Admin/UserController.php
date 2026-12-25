@@ -70,6 +70,11 @@ class UserController extends Controller
 
         $user->update($data);
 
+        // khóa tài khoản → thu hồi mọi token đang đăng nhập ở React, có hiệu lực ngay
+        if ($user->status === 'banned') {
+            $user->tokens()->delete();
+        }
+
         return redirect()->route('admin.user.index')->with('success', "Đã lưu thông tin \"{$user->name}\".");
     }
 

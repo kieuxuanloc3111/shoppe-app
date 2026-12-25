@@ -23,6 +23,8 @@ export default function VnpayReturn() {
         <>
           <h1 style={{ fontSize: 28 }}>Thanh toán thành công</h1>
           <p>VNPay đã xác nhận bạn trả <strong className="num">{money(amount)}</strong>. Người bán sẽ chuẩn bị và giao hàng.</p>
+          {/* đơn đổi trong lúc đang trả (hủy bớt / trả trùng) → backend đánh dấu cần hoàn phần thừa */}
+          {data.refund_due && <p>Đơn đã thay đổi trong lúc bạn thanh toán. Sàn sẽ hoàn lại phần tiền không dùng tới.</p>}
         </>
       ) : (
         <>

@@ -21,10 +21,11 @@ class FeeCalculator
 
         $gross = (float) $shopOrder->subtotal;
 
-        // hoa hồng: mỗi item theo ngành hàng của nó
+        // hoa hồng: mỗi item theo % đã chốt lúc đặt hàng (seller xóa/đổi danh mục sản phẩm sau đó
+        // không làm giảm hoa hồng). Đơn cũ chưa có snapshot → tra theo danh mục như trước.
         $commission = 0;
         foreach ($shopOrder->items as $item) {
-            $rate = (float) ($item->product?->category?->commission_rate ?? 0);
+            $rate = (float) ($item->commission_rate ?? $item->product?->category?->commission_rate ?? 0);
             $commission += (float) $item->line_total * $rate / 100;
         }
 

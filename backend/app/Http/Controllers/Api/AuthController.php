@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use App\Http\Resources\UserResource;
 // use Intervention\Image\Facades\Image;
@@ -38,33 +37,32 @@ class AuthController extends Controller
     }
     public function login(LoginRequest $request)
     {
-        $login = [
-            'email'    => $request->email,
-            'password' => $request->password,
-            'role'     => 'user',
-        ];
+        // API chỉ phát token, không dùng session → kiểm mật khẩu trực tiếp thay vì Auth::attempt
+        $user = User::where('email', $request->email)->where('role', 'user')->first();
 
-        $remember = $request->filled('remember_me');
-
-        if (Auth::attempt($login, $remember)) {
-
-            $user = Auth::user();
-
-            $token = $user->createToken('authToken')->plainTextToken;
-
-            return response()->json([
-                'success' => 'success',
-                'token'   => $token,
-                'Auth'    => new UserResource($user)
-            ], $this->successStatus);
-
-        } else {
-
+        if (!$user || !Hash::check((string) $request->password, $user->password)) {
             return response()->json([
                 'response' => 'error',
                 'errors'   => ['errors' => 'invalid email or password'],
             ], $this->successStatus);
         }
+
+        // Tài khoản bị admin khóa → không cấp token (trước đây trạng thái 'banned' không được kiểm ở đâu cả).
+        // Báo rõ chỉ khi mật khẩu đúng → không lộ thông tin cho người đoán mật khẩu.
+        if ($user->status === 'banned') {
+            return response()->json([
+                'response' => 'error',
+                'message'  => 'Tài khoản của bạn đã bị khóa. Liên hệ quản trị sàn để biết thêm.',
+            ], 403);
+        }
+
+        $token = $user->createToken('authToken')->plainTextToken;
+
+        return response()->json([
+            'success' => 'success',
+            'token'   => $token,
+            'Auth'    => new UserResource($user)
+        ], $this->successStatus);
     }
 
     // client-only reset (React). Admin (level=1) has no self-service reset.

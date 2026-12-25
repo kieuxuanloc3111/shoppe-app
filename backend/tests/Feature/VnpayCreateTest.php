@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Shop;
+use App\Models\ShopOrder;
 use App\Models\User;
 use App\Services\VnpayService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +24,11 @@ class VnpayCreateTest extends TestCase
 
     private function order(string $method = 'vnpay', ?int $buyerId = null): Order
     {
-        return Order::create(['buyer_id' => $buyerId ?? User::factory()->create()->id, 'receiver_name' => 'A', 'receiver_phone' => '09', 'receiver_address' => 'H', 'grand_total' => 250000, 'payment_method' => $method]);
+        $order = Order::create(['buyer_id' => $buyerId ?? User::factory()->create()->id, 'receiver_name' => 'A', 'receiver_phone' => '09', 'receiver_address' => 'H', 'grand_total' => 250000, 'payment_method' => $method]);
+        // pay() thu theo tổng các gói hàng chưa hủy → đơn test phải có gói hàng
+        $shop = Shop::create(['user_id' => User::factory()->create()->id, 'name' => 'S', 'slug' => 's' . uniqid(), 'status' => 'active']);
+        ShopOrder::create(['order_id' => $order->id, 'shop_id' => $shop->id, 'subtotal' => 250000, 'status' => 'pending']);
+        return $order;
     }
 
     public function test_url_co_chu_ky_va_verify_dung(): void

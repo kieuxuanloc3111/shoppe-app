@@ -446,3 +446,46 @@ Vá xong cả 4 lỗi chặn P0. Tiếp: P2 (VNPay + escrow + payout).
 - **Verify:** Mở từng route React (khách/buyer/seller) + các trang admin bằng Chrome headless với backend tạm (sqlite riêng):
   không trang trắng, không exception; dán ảnh trong editor, lưu sản phẩm, đăng blog kèm ảnh OK.
 - **File đụng:** frontend/src/components/Layout.js, src/pages/Product.js, src/styles/app.css, backend/public/admin/admin.css.
+
+## 2026-12-14 — Vá lỗ hổng avatar (ghi file .php công khai)
+- **Làm gì:** `POST /register` không nhận avatar nữa. `POST /user/update` : đuôi file lấy từ nội dung ảnh (jpg/png/webp),
+  tên UUID, vẽ lại ảnh, giới hạn ~5 MB và 25 triệu điểm ảnh, ảnh sai → 422, chỉ xóa avatar cũ sau khi lưu ảnh mới.
+- **Vì sao:** Trước đây đuôi file lấy từ chuỗi client khai (`data:image/php`) → người lạ ghi được file .php vào `public/`.
+- **Verify:** `AvatarSecurityTest` 5 test.
+- **File đụng:** Api/AuthController, Api/MemberController, tests/Feature/AvatarSecurityTest.php, frontend/src/pages/Auth.js (bỏ GIF).
+- **Audit bảo mật toàn dự án:** đã báo user, CHƯA sửa (chờ user chọn mục).
+
+## 2026-12-25 — Đổi cổng backend mặc định 8000 → 9000
+- **Làm gì:** Giá trị mặc định trong `frontend/src/api.js`, `config/sanctum.php` (stateful), `config/vnpay.php` (return_url) đổi sang 9000.
+- **Vì sao:** Cổng 8000 trên máy user bị app khác chiếm.
+- **Cần user:** `.env` backend `APP_URL=http://127.0.0.1:9000`; `frontend/.env.local` nếu có `REACT_APP_API_ORIGIN` thì đổi sang 9000;
+  chạy `php artisan serve --port=9000`.
+
+## 2026-12-25 — Sửa 9 lỗi từ đợt audit 2026-12-14
+- **Làm gì:**
+  1. Trang VNPay trả về: kết quả lấy từ trạng thái giao dịch, không theo RspCode (khách bấm Hủy từng báo "thành công";
+     IPN về trước thì báo "chưa hoàn tất").
+  2. Xử lý trùng khi đồng thời: callback VNPay khóa dòng payment; `settleOrderPaid` khóa + đọc lại đơn; mọi bước
+     chuyển trạng thái shop_order qua `OrderController::transition()` (khóa order → shop_order, đọc lại, kiểm, ghi).
+     Checkout khóa giỏ (bấm đặt 2 lần không ra 2 đơn), khóa variant theo thứ tự id.
+  3. Hủy 1 shop trong đơn nhiều shop: chỉ đơn 'refunded' khi MỌI gói đã hủy; shop còn lại vẫn giao được.
+  4. Trả tiền cho đơn hủy/trả trùng: `pay()` chặn đơn refunded/hủy hết, chỉ thu phần chưa hủy. Tiền về cho đơn không còn
+     cần thu → không giữ cho shop, đánh dấu `payments.refund_due` (admin hoàn tay; hiện ở màn chi tiết đơn). Hủy gói đã
+     trả cũng đánh dấu.
+  5. Hoa hồng chốt lúc đặt (`order_items.commission_rate`). Đơn cũ (null) tra theo danh mục, kể cả sản phẩm xóa mềm.
+  6. Tài khoản bị khóa: API login 403 không cấp token; token cũ bị Sanctum từ chối (401); admin khóa user → xóa token;
+     admin bị khóa không vào/không đăng nhập được trang admin.
+  7. Sửa sản phẩm giữ variant cùng tổ hợp phân loại (khớp `option_values`, không phụ thuộc thứ tự key), chỉ xóa tổ hợp bị bỏ.
+     Giỏ của khách + liên kết đơn cũ không mất. Form React không cần đổi.
+  8. Checkout + thêm giỏ chặn sản phẩm đã xóa / ẩn / shop không active (`ProductVariant::isPurchasable()`).
+  9. Login API `throttle:5,1`; token Sanctum hết hạn sau 30 ngày (`SANCTUM_TOKEN_EXPIRATION`, phút).
+- **Verify:** test mới `MoneyFlowFixesTest` (18), `AccountSecurityTest` (12), `CatalogPurchaseTest` (16). Sửa helper
+  `VnpayCallbackTest`/`VnpayCreateTest` (đơn test phải có gói hàng). Full suite 182 pass. ESLint frontend sạch.
+  Giới hạn: SQLite test không chạy 2 request song song thật → mục 2 giả lập bằng bản ghi đọc từ trước.
+- **File đụng:** migration mới `2026_12_25_000001_add_commission_snapshot_and_refund_due`, models OrderItem/Payment/
+  ProductVariant, Services FeeCalculator/PaymentService, Api Order/Payment/Checkout/Cart/Product/AuthController,
+  Admin/UserController, Auth/LoginController, AdminMiddleware, AppServiceProvider, config/sanctum.php, routes/api.php,
+  admin/order/show.blade.php, frontend api.js + VnpayReturn.js, 3 test mới + 2 test sửa.
+- **Cần user:** `php artisan migrate` (migration MỚI, không fresh). Token cũ quá 30 ngày phải đăng nhập lại.
+- **Còn treo:** hoàn tiền VNPay vẫn làm tay (lọc giao dịch `refund_due`); trang chi tiết sản phẩm vẫn hiện sản phẩm bị ẩn;
+  nên chạy định kỳ `php artisan sanctum:prune-expired`.

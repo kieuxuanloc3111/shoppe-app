@@ -27,6 +27,12 @@ class CartController extends Controller
         ]);
 
         $variant = ProductVariant::findOrFail($data['variant_id']);
+
+        // sản phẩm đã xóa / bị ẩn / gian hàng không hoạt động → không cho bỏ vào giỏ
+        if (!$variant->isPurchasable()) {
+            return response()->json(['response' => 'error', 'message' => 'Sản phẩm này hiện không còn bán'], 422);
+        }
+
         $cart = $this->cart();
 
         $item = $cart->items()->where('variant_id', $variant->id)->first();

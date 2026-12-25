@@ -2,7 +2,7 @@ import axios from 'axios';
 import DOMPurify from 'dompurify';
 
 // Địa chỉ backend — chỉ khai báo ở đây.
-export const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || 'http://127.0.0.1:8000';
+export const API_ORIGIN = process.env.REACT_APP_API_ORIGIN || 'http://127.0.0.1:9000';
 
 const api = axios.create({
   baseURL: `${API_ORIGIN}/api/v1`,
